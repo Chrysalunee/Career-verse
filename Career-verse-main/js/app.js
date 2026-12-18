@@ -1,7 +1,9 @@
 import { render } from './ui.js';
+import { initGameMusic } from './game-music.js?v=20261218-1';
 import { clamp, createState, loadGame, saveGame, acceptanceChance, evaluateTask, salaryFor, canPromote, xpToNextLevel, formatMoney } from './engine.js';
 
 const app = document.querySelector('#app');
+initGameMusic();
 let state = loadGame();
 window.addEventListener('careerverse-refresh-career-state', event => {
   if (!event.detail || typeof event.detail !== 'object') return;
