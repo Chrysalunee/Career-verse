@@ -1,5 +1,5 @@
 import { mountWorldScene, loadWorldCatalog, getCompanyScene } from './stage5.js?v=20261218-1';
-import { openCharacterCreator } from './character-creator.js?v=20261218-2';
+import { openCharacterCreator } from './character-creator.js?v=20261218-3';
 import { applyWorldTask, applyCoffeeBreak, applySupervisorConversation, applyDailyActivity } from './gameplay.js?v=3';
 
 const SAVE_KEY = 'career-verse-save';
@@ -43,7 +43,8 @@ async function openWorld() {
   try {
   let save = readSave();
   if (!save.character) {
-    await openCharacterCreator();
+    try { await openCharacterCreator(); }
+    catch (error) { console.warn("Pratinjau karakter gagal dimuat:", error); }
     save = readSave();
   }
   const selectedCompany = await getCompanyMeta(save.companyId);
@@ -76,6 +77,15 @@ async function openWorld() {
   stage.style.display = 'flex';
   document.body.classList.add('world3d-active');
   const host = document.getElementById('world3d-view');
+  const onInteract = (target) => {
+      if (target.id === 'work-desk') {
+        const liveSave = readSave();
+        const activeTask = tasks.length ? tasks[(Number(liveSave.tasksDone) || 0) % tasks.length] : null;
+        showWorkTask(activeTask);
+      } else if (target.id.startsWith('daily-')) showDailyActivity(target.id.slice(6));
+      else if (target.id === 'npc-ratna') showNpcDialogue();
+      else if (target.id === 'coffee-machine') makeCoffee();
+  };
   let app;
   try {
     app = await mountWorldScene(host, {
@@ -88,26 +98,18 @@ async function openWorld() {
     calendarDay: save.world?.calendarDay || save.day || 1,
     character: save.character || null,
     isInteractionOpen: () => !stage.querySelector('#world3d-task-panel')?.hidden,
-    onInteract: (target) => {
-      if (target.id === 'work-desk') {
-        const liveSave = readSave();
-        const activeTask = tasks.length ? tasks[(Number(liveSave.tasksDone) || 0) % tasks.length] : null;
-        showWorkTask(activeTask);
-      } else if (target.id.startsWith('daily-')) showDailyActivity(target.id.slice(6));
-      else if (target.id === 'npc-ratna') showNpcDialogue();
-      else if (target.id === 'coffee-machine') makeCoffee();
-    },
+    onInteract,
     });
     worldIsOpen = true;
   } catch (error) {
-    const view = stage.querySelector('.world3d-view');
-    if (view) view.textContent = `Dunia 3D gagal dimuat: ${error.message}. Periksa koneksi internet lalu muat ulang halaman.`;
-    worldIsOpening = false;
-    return;
+    console.warn('Dunia 3D gagal dimuat:', error);
+    showLightWorld(host, onInteract);
+    worldIsOpen = true;
   }
   worldIsOpening = false;
 
   const editCharacter = stage.querySelector('.world3d-edit-character');
+  if (editCharacter && !app) editCharacter.hidden = true;
   editCharacter?.addEventListener('click', async () => {
     if (worldIsOpening) return;
     const latest = readSave();
@@ -273,6 +275,57 @@ async function openWorld() {
     panel.append(title, prompt, options, closePanel);
     panel.hidden = false;
   }
+}
+
+function showLightWorld(host, onInteract) {
+  const buildings = [
+    ['Rumah', [['Tidur', 'daily-sleep'], ['Mandi', 'daily-shower']]],
+    ['Kantor', [['Kerjakan tugas profesi', 'work-desk'], ['Bicara dengan supervisor', 'npc-ratna'], ['Ambil kopi', 'coffee-machine']]],
+    ['Kafe', [['Pesan makanan', 'daily-cafe']]],
+    ['Pasar', [['Belanja di kasir', 'daily-market']]],
+    ['Sekolah', [['Belajar', 'daily-school']]],
+    ['Taman', [['Bersantai', 'daily-park']]],
+  ];
+  host.style.overflow = 'auto';
+  const title = document.createElement('h3');
+  const intro = document.createElement('p');
+  const list = document.createElement('div');
+  list.className = 'world3d-task-options';
+  const content = document.createElement('section');
+  content.style.padding = '1rem';
+  content.append(title, intro, list);
+  host.replaceChildren(content);
+
+  function addButton(label, action) {
+    const control = document.createElement('button');
+    control.type = 'button';
+    control.className = 'world3d-task-option';
+    control.textContent = label;
+    control.addEventListener('click', action);
+    list.append(control);
+  }
+
+  function renderCity() {
+    title.textContent = 'Kota Career-Verse · Mode ringan';
+    intro.textContent = '3D tidak tersedia di browser ini. Pilih tempat untuk dikunjungi.';
+    list.replaceChildren();
+    for (const [name, actions] of buildings) {
+      addButton(name === 'Taman' ? 'Kunjungi Taman' : 'Masuk ' + name, () => {
+        title.textContent = name;
+        intro.textContent = 'Pilih aktivitas.';
+        list.replaceChildren();
+        for (const [label, id] of actions) addButton(label, () => onInteract({ id }));
+        addButton('Kembali ke kota', () => {
+          document.querySelector('#world3d-task-panel').hidden = true;
+          renderCity();
+        });
+        list.firstElementChild.focus();
+      });
+    }
+    list.firstElementChild.focus();
+  }
+
+  renderCity();
 }
 
 const button = document.createElement('button');

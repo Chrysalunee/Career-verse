@@ -77,13 +77,13 @@ export async function openCharacterCreator(existing = null) {
     <footer class="cvcc-footer"><small>Preview 3D diperbarui langsung saat pilihan diubah.</small><div class="cvcc-actions">
       <button class="cvcc-action" data-action="reset">Reset</button><button class="cvcc-action" data-action="random">Acak</button><button class="cvcc-action primary" data-action="save">Simpan & masuk game</button>
     </div></footer>`;
-  document.body.append(overlay);
   const canvas=overlay.querySelector('canvas'),optionHost=overlay.querySelector('.cvcc-options'),title=overlay.querySelector('.cvcc-options-title');
   let category='identity',drag=false,lastX=0,yaw=.25,zoom=5.8,resolvePromise;
   const result=new Promise(resolve=>resolvePromise=resolve);
   const scene=new THREE.Scene();scene.background=new THREE.Color('#dce2e2');
   const camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.set(0,2.25,zoom);camera.lookAt(0,1.15,0);
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  document.body.append(overlay);
   scene.add(new THREE.HemisphereLight('#ffffff','#8c8175',2));
   const key=new THREE.DirectionalLight('#fff1dc',3.2);key.position.set(-3,6,5);scene.add(key);
   const fill=new THREE.DirectionalLight('#d7e5ef',1.3);fill.position.set(4,3,-4);scene.add(fill);
