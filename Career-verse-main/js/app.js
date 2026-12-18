@@ -280,7 +280,7 @@ document.querySelector('#reset-game')?.addEventListener('click', () => {
 });
 // Load the 3D layer exactly once. If the player entered before this import
 // finished, replay the entry event so the world still opens reliably.
-import('./world3d/app.js?v=20261218-1')
+import('./world3d/app.js?v=20261218-2')
   .then(() => {
     window.dispatchEvent(new Event('careerverse-app-ready'));
     if (document.body.classList.contains('cv-playing')) {

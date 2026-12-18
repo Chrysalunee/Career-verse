@@ -1,5 +1,5 @@
 import { mountWorldScene, loadWorldCatalog, getCompanyScene } from './stage5.js?v=20261218-1';
-import { openCharacterCreator } from './character-creator.js?v=8';
+import { openCharacterCreator } from './character-creator.js?v=20261218-2';
 import { applyWorldTask, applyCoffeeBreak, applySupervisorConversation, applyDailyActivity } from './gameplay.js?v=3';
 
 const SAVE_KEY = 'career-verse-save';

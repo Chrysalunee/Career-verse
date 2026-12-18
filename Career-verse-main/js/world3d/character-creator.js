@@ -148,7 +148,7 @@ export async function openCharacterCreator(existing = null) {
       lid.rotation.z=Math.PI;
       const brow=add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
         new THREE.Vector3(side*.035,2.235,.176),new THREE.Vector3(side*.09,2.25,.184),new THREE.Vector3(side*.145,2.23,.17)
-      ),16,feminine?.009:.014,8,false),current.brows==='Soft'?'#76594b':hair,0,0,0);
+      ]),16,feminine?.009:.014,8,false),current.brows==='Soft'?'#76594b':hair,0,0,0);
       // Nose bridge, tip and nostril definition.
       add(new THREE.SphereGeometry(feminine?.027:.031,24,18),skin,0,2.095,.205,[.68,1.75,.7]);
       add(new THREE.SphereGeometry(.031,24,18),skin,0,2.045,.218,[.95,.62,.72]);
