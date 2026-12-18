@@ -1,5 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import { applyWorldPlaceInteraction, applyWorldNpcConversation, advanceWorldNeeds, advanceWorldClock } from './gameplay.js';
+import { applyWorldNpcConversation, advanceWorldNeeds, advanceWorldClock } from './gameplay.js';
 import { getCompanyScene as resolveCompanyScene } from './workplaces.js';
 const KEY='career-verse-save';
 const places=[
@@ -49,12 +49,16 @@ const material=(c,roughness=.78,metalness=0)=>new THREE.MeshStandardMaterial({co
 const cityRoot=new THREE.Group();cityRoot.name='Career-Verse City';scene.add(cityRoot);
 function box(parent,x,y,z,w,h,d,c){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(140,140),material('#b9b8ae'));floor.rotation.x=-Math.PI/2;floor.position.y=-.25;floor.receiveShadow=true;cityRoot.add(floor);
-box(cityRoot,0,-.12,0,13,.2,110,'#42494d');box(scene,0,-.12,0,110,.2,13,'#42494d');
-box(scene,-8.2,.02,0,2.8,.28,110,'#c8c4b9');box(scene,8.2,.02,0,2.8,.28,110,'#c8c4b9');
-box(scene,0,.02,-8.2,110,.28,2.8,'#c8c4b9');box(scene,0,.02,8.2,110,.28,2.8,'#c8c4b9');
-for(let i=-5;i<=5;i++){box(scene,0,.015,i*9,.16,.03,3.5,'#e5dcc4');box(scene,i*9,.015,0,3.5,.03,.16,'#e5dcc4')}
-for(const side of [-1,1])for(let i=-50;i<50;i+=2)box(scene,side*8.2,.18,i,.025,.02,1.7,'#aaa79e');
-const hits=[];
+box(cityRoot,0,-.12,0,13,.2,110,'#42494d');box(cityRoot,0,-.12,0,110,.2,13,'#42494d');
+box(cityRoot,-8.2,.02,0,2.8,.28,110,'#c8c4b9');box(cityRoot,8.2,.02,0,2.8,.28,110,'#c8c4b9');
+box(cityRoot,0,.02,-8.2,110,.28,2.8,'#c8c4b9');box(cityRoot,0,.02,8.2,110,.28,2.8,'#c8c4b9');
+for(let i=-5;i<=5;i++){box(cityRoot,0,.015,i*9,.16,.03,3.5,'#e5dcc4');box(cityRoot,i*9,.015,0,3.5,.03,.16,'#e5dcc4')}
+for(const side of [-1,1])for(let i=-50;i<50;i+=2)box(cityRoot,side*8.2,.18,i,.025,.02,1.7,'#aaa79e');
+const doorOffset=place=>place.d/2+1.45;
+function addMarker(root,x,z){
+ const marker=new THREE.Mesh(new THREE.RingGeometry(.52,.72,32),new THREE.MeshBasicMaterial({color:'#ffe597',side:THREE.DoubleSide}));
+ marker.rotation.x=-Math.PI/2;marker.position.set(x,.39,z);root.add(marker);
+}
 const palettes={
  home:{wall:'#d5cfc2',trim:'#eee9df',roof:'#555e64',glass:'#8faeb9',door:'#594a40',accent:'#9b806b'},
  work:{wall:'#9faeb4',trim:'#e8e9e5',roof:'#46545d',glass:'#789ba9',door:'#394b57',accent:'#a8755d'},
@@ -156,10 +160,9 @@ for(const p of places){
    const water=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.35,.16,32),material('#9edcf4'));water.position.set(0,.35,-1.4);g.add(water);
  }
  if(p.id!=='cafe'&&p.id!=='market'&&p.id!=='school')makeSign(g,p,front,Math.min(p.w*.7,7));
- const hit=new THREE.Mesh(new THREE.BoxGeometry(p.w+3,p.h+4,p.d+3),new THREE.MeshBasicMaterial({visible:false}));
- hit.position.y=Math.max(p.h/2,2);hit.userData.place=p;g.add(hit);hits.push(hit);
+ addMarker(g,0,doorOffset(p));
 }
-for(let i=0;i<12;i++){const x=-42+(i*7.4)%84,z=i%2?24:-24;box(scene,x,1.5,z,.45,3,.45,'#72533a');const crown=new THREE.Mesh(new THREE.SphereGeometry(1.5,12,10),material('#667d68'));crown.position.set(x,3.4,z);cityRoot.add(crown)}
+for(let i=0;i<12;i++){const x=-42+(i*7.4)%84,z=i%2?24:-24;box(cityRoot,x,1.5,z,.45,3,.45,'#72533a');const crown=new THREE.Mesh(new THREE.SphereGeometry(1.5,12,10),material('#667d68'));crown.position.set(x,3.4,z);cityRoot.add(crown)}
 const player=new THREE.Group();player.position.set(0,0,20);scene.add(player);
 function capsule(parent,r,len,c,x,y,z){const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,6,12),material(c));m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
 function makeHuman(parent,shirt='#e58eb2',hairColor='#30251e',config={}){
@@ -263,62 +266,157 @@ const style=document.createElement('style');style.textContent='.cv5hud{position:
 
 const interiorRoot=new THREE.Group();interiorRoot.name='Bangunan interior';scene.add(interiorRoot);interiorRoot.visible=false;
 let insideBuilding=null,cityReturnPosition=null,interiorTargets=[],interiorPlaque=null;
+function clearInterior(){
+ interiorRoot.traverse(object=>{
+  object.geometry?.dispose();
+  object.material?.dispose();
+ });
+ interiorRoot.clear();
+}
 function buildInterior(place){
- interiorRoot.clear();interiorTargets=[];
+ clearInterior();interiorTargets=[];
  const wall=place.id==='home'?'#e5ded1':place.id==='work'?'#d9e0e1':place.id==='cafe'?'#d9c5ad':place.id==='market'?'#ddd9ce':'#e1e0d6';
  const add=(x,y,z,w,h,d,c)=>box(interiorRoot,x,y,z,w,h,d,c);
- add(0,-.16,0,12,.3,12,'#b6a38b');add(0,2.2,-5.8,12,4.4,.25,wall);add(-5.8,2.2,0,.25,4.4,12,wall);add(5.8,2.2,0,.25,4.4,12,wall);add(-2.7,2.2,5.8,6.6,4.4,.25,wall);add(2.7,3.8,5.8,6.6,1.2,.25,wall);add(0,4.45,0,12,.18,12,'#e9e4d9');add(0,1.15,5.58,1.5,2.3,.12,'#6a5547');
+ add(0,-.16,0,12,.3,12,'#b6a38b');add(0,2.2,-5.8,12,4.4,.25,wall);add(-5.8,2.2,0,.25,4.4,12,wall);add(5.8,2.2,0,.25,4.4,12,wall);add(-2.7,2.2,5.8,6.6,4.4,.25,wall);add(2.7,3.8,5.8,6.6,1.2,.25,wall);add(0,1.15,5.58,1.5,2.3,.12,'#6a5547');
  const lamp=new THREE.PointLight('#fff0d4',1.25,24);lamp.position.set(0,3.8,0);interiorRoot.add(lamp);
- const target=(id,label,x,z)=>interiorTargets.push({id,label,x,z});
+ const target=(id,label,x,z)=>{
+  interiorTargets.push({id,label,x,z});
+  addMarker(interiorRoot,x,z);
+ };
+ target('exit','Keluar ke kota',0,4.8);
  if(place.id==='home'){
-  add(-2.4,.42,-1.7,3.1,.65,2.2,'#8a7465');add(-2.4,.85,-1.7,3,.35,2.1,'#d4c6b2');add(-2.4,1.12,-2.35,2.8,.3,.65,'#eee5d7');add(2.4,.48,-2.5,1.6,.9,.9,'#e8e0d3');add(3.9,1.1,1,1,2.2,1,'#d8d8d1');target('daily-home','Tempat tidur dan area rumah',-2.4,-1.7);target('daily-home','Area bersiap',3.9,1);
+  add(-2.4,.42,-1.7,3.1,.65,2.2,'#8a7465');add(-2.4,.85,-1.7,3,.35,2.1,'#d4c6b2');add(-2.4,1.12,-2.35,2.8,.3,.65,'#eee5d7');add(2.4,.48,-2.5,1.6,.9,.9,'#e8e0d3');add(3.9,1.1,1,1,2.2,1,'#d8d8d1');target('daily-sleep','Tidur',-2.4,-.25);target('daily-shower','Mandi dan bersiap',3,1);
  }else if(place.id==='work'){
-  add(-2.1,.9,-2.2,2.5,.18,1.2,'#80634d');add(-2.1,1.35,-2.5,1.05,.65,.12,'#46535a');add(2.1,.85,-2.2,2.4,.18,1.15,'#80634d');add(2.1,1.25,-2.4,.9,.55,.12,'#46535a');target('work-desk','Meja kerja',-2.1,-2.2);target('work-desk','Meja kerja tim',2.1,-2.2);
+  add(-2.1,.9,-2.2,2.5,.18,1.2,'#80634d');add(-2.1,1.35,-2.5,1.05,.65,.12,'#46535a');add(2.1,.85,-2.2,2.4,.18,1.15,'#80634d');add(2.1,1.25,-2.4,.9,.55,.12,'#46535a');target('work-desk','Kerjakan tugas profesi',-2.1,-1.25);
+  const supervisor=new THREE.Group();
+  makeHuman(supervisor,'#705e94');
+  supervisor.position.set(3.5,0,-2);
+  interiorRoot.add(supervisor);
+  target('npc-ratna','Bicara dengan supervisor',3.5,-.9);
+  add(-3.4,.5,2.25,1.5,1,.8,'#80634d');
+  add(-3.4,1.22,2.25,.48,.44,.43,'#46535a');
+  target('coffee-machine','Ambil kopi',-2.4,2.25);
  }else if(place.id==='cafe'){
   for(const [x,z] of [[-2,-1.8],[2,-1.8],[-2,2],[2,2]]){add(x,.85,z,1.6,.14,1.1,'#80634d');add(x-.55,.42,z,.12,.8,.12,'#46535a');add(x+.55,.42,z,.12,.8,.12,'#46535a')}
-  add(0,1.1,-4.7,4.4,1.2,.8,'#8b715b');target('daily-cafe','Meja kafe',0,-1.8);
+  add(0,1.1,-4.7,4.4,1.2,.8,'#8b715b');target('daily-cafe','Pesan makanan',0,-3.6);
  }else if(place.id==='market'){
   for(const x of [-3.4,0,3.4]){add(x,1.35,-2.8,1,2.7,3.5,'#8b7864');for(let y=.65;y<2.5;y+=.7)add(x,y,-.95,1.05,.08,2.9,'#d8c6a5')}
-  add(0,.8,3,2.8,1.4,.8,'#88745e');target('daily-market','Rak dan kasir',0,3);
+  add(0,.8,3,2.8,1.4,.8,'#88745e');target('daily-market','Belanja di kasir',0,2);
  }else if(place.id==='school'){
   for(const z of [-2,1,3.6])for(const x of [-2.7,2.7]){add(x,.8,z,1.8,.14,1,'#80634d');add(x,1.35,z-.4,1.6,.9,.1,'#52616a')}
   add(0,2.1,-5.55,4.5,1.6,.12,'#40565e');target('daily-school','Ruang kelas',0,1);
  }
  interiorPlaque=document.createElement('div');interiorPlaque.className='cv-interior-label';interiorPlaque.textContent='INTERIOR · '+place.name.toUpperCase();container.append(interiorPlaque);
 }
-function enterBuilding(place){insideBuilding=place;cityReturnPosition={x:player.position.x,z:player.position.z};cityRoot.visible=false;npcs.forEach(n=>n.node.visible=false);buildInterior(place);interiorRoot.visible=true;player.position.set(0,0,3.5);prompt.textContent='Kamu berada di '+place.name+'. Jelajahi interior dan tekan E pada area aktivitas. Dekati pintu untuk keluar.';}
-function leaveBuilding(){if(!insideBuilding)return;interiorRoot.visible=false;interiorRoot.clear();interiorPlaque?.remove();interiorPlaque=null;cityRoot.visible=true;npcs.forEach(n=>n.node.visible=true);player.position.set(cityReturnPosition?.x??insideBuilding.x,0,cityReturnPosition?.z??insideBuilding.z+8);prompt.textContent='Kamu kembali ke area kota. Jelajahi bangunan lain.';insideBuilding=null;cityReturnPosition=null;}
+function enterBuilding(place){insideBuilding=place;cityReturnPosition={x:player.position.x,z:player.position.z};cityRoot.visible=false;npcs.forEach(n=>n.node.visible=false);buildInterior(place);interiorRoot.visible=true;player.position.set(0,0,2.8);prompt.textContent='Kamu berada di '+place.name+'. Jelajahi interior dan tekan E pada area aktivitas. Dekati pintu untuk keluar.';}
+function leaveBuilding(){if(!insideBuilding)return;interiorRoot.visible=false;clearInterior();interiorPlaque?.remove();interiorPlaque=null;cityRoot.visible=true;npcs.forEach(n=>n.node.visible=true);player.position.set(cityReturnPosition?.x??insideBuilding.x,0,cityReturnPosition?.z??insideBuilding.z+8);prompt.textContent='Kamu kembali ke area kota. Jelajahi bangunan lain.';insideBuilding=null;cityReturnPosition=null;}
 
 const saved=read(),needs={hunger:clamp(saved.needs?.hunger??82),energy:clamp(saved.needs?.energy??90),hygiene:clamp(saved.needs?.hygiene??88),social:clamp(saved.needs?.social??55),fun:clamp(saved.needs?.fun??72)},names={hunger:'Lapar',energy:'Energi',hygiene:'Bersih',social:'Sosial',fun:'Hiburan'},needsEl=hud.querySelector('.needs');
 function updateNeeds(){needsEl.innerHTML=Object.keys(needs).map(k=>'<span>'+names[k]+': '+Math.round(needs[k])+'%</span>').join('')}updateNeeds();
 let clock=saved.world?.clockMinutes??480,day=saved.world?.calendarDay??saved.day??1,yaw=0,pitch=.58,drag=false,lx=0,ly=0,alive=true,saveTimer=0,needsRefresh=0;const keys={},prompt=hud.querySelector('.prompt');
-function persist(){const s=read();s.needs={...needs};s.world={...(s.world||{}),clockMinutes:clock,calendarDay:day,position:{x:player.position.x,z:player.position.z}};write(s)}
+const actionButton=document.createElement('button');
+actionButton.type='button';
+actionButton.className='world3d-nearby-action';
+actionButton.hidden=true;
+container.append(actionButton);
+const touchPad=document.createElement('div');
+touchPad.className='world3d-touch-pad';
+for(const [key,icon,label] of [['w','↑','Maju'],['a','←','Kiri'],['s','↓','Mundur'],['d','→','Kanan']]){
+ const button=document.createElement('button');
+ button.type='button';button.textContent=icon;button.setAttribute('aria-label',label);
+ button.addEventListener('pointerdown',event=>{
+  event.preventDefault();
+  button.setPointerCapture(event.pointerId);
+  keys[key]=true;
+ });
+ for(const event of ['pointerup','pointercancel','lostpointercapture']){
+  button.addEventListener(event,()=>{keys[key]=false});
+ }
+ touchPad.append(button);
+}
+container.append(touchPad);
+const panelIsOpen=()=>options.isInteractionOpen?.();
+const clearKeys=()=>{for(const key of Object.keys(keys))keys[key]=false};
+function worldPosition(){
+ return cityReturnPosition||{x:player.position.x,z:player.position.z};
+}
+function persist(){
+ const save=read();
+ save.needs={...needs};
+ save.world={...(save.world||{}),clockMinutes:clock,calendarDay:day,position:worldPosition()};
+ write(save);
+}
+function findNearbyAction(){
+ const nearest=(items,radius)=>{
+  let result=null;
+  for(const item of items){
+   const distance=Math.hypot(player.position.x-item.x,player.position.z-item.z);
+   if(distance<radius){radius=distance;result=item}
+  }
+  return result;
+ };
+ if(insideBuilding)return nearest(interiorTargets,1.8);
+ const entrance=nearest(places.map(place=>({
+  place,x:place.x,z:place.z+doorOffset(place),
+  id:place.id==='park'?'daily-park':'enter',
+  label:place.id==='park'?'Bersantai di taman':'Masuk '+place.name
+ })),2.65);
+ if(entrance)return entrance;
+ return nearest(npcs.map(npc=>({
+  npc,x:npc.node.position.x,z:npc.node.position.z,
+  id:'conversation',label:'Bicara dengan '+npc.name.split(' · ')[0]
+ })),3);
+}
 function interact(){
- if(insideBuilding){if(player.position.z>4.5){leaveBuilding();return}const target=interiorTargets.find(item=>Math.hypot(player.position.x-item.x,player.position.z-item.z)<2.2);if(target){prompt.textContent='Membuka '+target.label+'...';options.onInteract?.({id:target.id,place:insideBuilding});return}prompt.textContent='Dekati furnitur atau area aktivitas. Dekati pintu untuk keluar.';return}
- let nearestNpc=null,npcDistance=3.8;
- for(const npc of npcs){const d=Math.hypot(player.position.x-npc.node.position.x,player.position.z-npc.node.position.z);if(d<npcDistance){npcDistance=d;nearestNpc=npc}}
- if(nearestNpc){
-  const save=read();applyWorldNpcConversation(save,nearestNpc.name);Object.assign(needs,save.needs||{});
-  prompt.textContent='Kamu berbincang dengan '+nearestNpc.name+'. Sosial +8, hiburan +3, hubungan +2.';
+ if(panelIsOpen())return;
+ clearKeys();
+ const target=findNearbyAction();
+ if(!target)return;
+ if(target.id==='enter'){enterBuilding(target.place);return}
+ if(target.id==='exit'){leaveBuilding();return}
+ if(target.id==='conversation'){
+  const save=read();
+  applyWorldNpcConversation(save,target.npc.name);
+  Object.assign(needs,save.needs||{});
+  prompt.textContent='Kamu berbincang dengan '+target.npc.name+'. Sosial +8, hiburan +3, hubungan +2.';
   updateNeeds();write(save);persist();return;
  }
- let place=null,distance=9;
- for(const candidate of places){const d=Math.hypot(player.position.x-candidate.x,player.position.z-candidate.z);if(d<distance){distance=d;place=candidate}}
- if(!place){prompt.textContent='Dekati warga atau salah satu lokasi kota, lalu tekan E.';return}
- if(place.id==='park'){prompt.textContent='Kamu berada di Taman Kota. Menikmati waktu luang...';options.onInteract?.({id:'daily-park',place});return}
- if(['work','home','cafe','market','school'].includes(place.id)){enterBuilding(place);return}
- const save=read(),result=applyWorldPlaceInteraction(save,place.id);
- if(!result.ok){prompt.textContent=result.message;return}
- Object.assign(needs,save.needs||{});updateNeeds();
- prompt.textContent=result.message;write(save);persist();
+ persist();
+ options.onInteract?.({id:target.id,place:insideBuilding||target.place});
 }
+actionButton.addEventListener('click',interact);
 const syncActivity=e=>{const s=e.detail||read();if(s.needs){Object.assign(needs,s.needs);updateNeeds()}if(Number.isFinite(s.world?.clockMinutes))clock=s.world.clockMinutes;if(Number.isFinite(s.world?.calendarDay))day=s.world.calendarDay;};
 window.addEventListener('careerverse-world-activity-complete',syncActivity);
 const down=e=>{if(e.button!==0)return;drag=true;lx=e.clientX;ly=e.clientY},move=e=>{if(!drag)return;yaw-=(e.clientX-lx)*.005;pitch=Math.max(-.1,Math.min(.8,pitch+(e.clientY-ly)*.003));lx=e.clientX;ly=e.clientY},up=()=>drag=false;
-const kd=e=>{keys[e.key.toLowerCase()]=true;if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='e'&&!e.repeat)interact()},ku=e=>keys[e.key.toLowerCase()]=false;
+const kd=event=>{
+ if(panelIsOpen()||event.target?.closest?.('input, textarea, select, [contenteditable]'))return;
+ const key=event.key.toLowerCase();
+ keys[key]=true;
+ if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key))event.preventDefault();
+ if(key==='e'&&!event.repeat)interact();
+};
+const ku=event=>{keys[event.key.toLowerCase()]=false};
+window.addEventListener('blur',clearKeys);
 renderer.domElement.addEventListener('pointerdown',down);window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);
-if(saved.world?.position){player.position.x=saved.world.position.x??0;player.position.z=saved.world.position.z??20}
-let last=0;function animate(now){if(!alive)return;const dt=Math.min((now-last)/1000||0,.05);last=now;saveTimer+=dt;const gameMinutes=dt*2,advanced=advanceWorldClock(clock,day,gameMinutes);clock=advanced.clockMinutes;day=advanced.calendarDay;advanceWorldNeeds(needs,gameMinutes);needsRefresh+=dt;if(needsRefresh>=1){needsRefresh=0;updateNeeds()}const f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dir=new THREE.Vector3(side,0,-f).applyAxisAngle(new THREE.Vector3(0,1,0),yaw).normalize();if(f||side){player.position.addScaledVector(dir,(keys.shift?8:5)*dt);if(player.userData.legs?.length){const swing=Math.sin(now*(keys.shift?.018:.012))*((keys.shift?1.0:.65));player.userData.legs.forEach((leg,index)=>{leg.rotation.x=(index===0?1:-1)*swing})}player.position.x=THREE.MathUtils.clamp(player.position.x,insideBuilding?-5:-47,insideBuilding?5:47);player.position.z=THREE.MathUtils.clamp(player.position.z,insideBuilding?-5:-47,insideBuilding?5:47);player.rotation.y=Math.atan2(dir.x,dir.z)}else if(player.userData.legs?.length){player.userData.legs.forEach(leg=>{leg.rotation.x*=.72})}npcs.forEach(n=>{const t=n.route[n.index],dx=t[0]-n.node.position.x,dz=t[1]-n.node.position.z,d=Math.hypot(dx,dz);if(d<.3)n.index=(n.index+1)%n.route.length;else{n.node.position.x+=dx/d*1.2*dt;n.node.position.z+=dz/d*1.2*dt}});const h=Math.floor(clock/60),m=Math.floor(clock%60);hud.querySelector('.clock').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+' · HARI '+day;const light=THREE.MathUtils.clamp(Math.sin(clock/1440*Math.PI*2-Math.PI/2)*.5+.5,.12,1);sun.intensity=.25+light*2;hemi.intensity=.55+light*1.5;scene.background.set(light<.28?'#46525f':light<.55?'#9a9d9a':'#c6d2d8');scene.fog.color.copy(scene.background);const target=new THREE.Vector3(player.position.x,1.1,player.position.z),dist=insideBuilding?8:12;camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*dist,target.y+Math.sin(pitch)*dist+3,target.z+Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(target);renderer.render(scene,camera);if(saveTimer>8){saveTimer=0;persist()}requestAnimationFrame(animate)}
+if(saved.world?.position){
+ player.position.x=saved.world.position.x??0;
+ player.position.z=saved.world.position.z??20;
+ const occupied=places.find(place=>place.id!=='park'&&
+  Math.abs(player.position.x-place.x)<place.w/2+.4&&Math.abs(player.position.z-place.z)<place.d/2+.4);
+ if(occupied)player.position.set(occupied.x,0,occupied.z+doorOffset(occupied));
+}
+let last=0;function animate(now){if(!alive)return;const dt=Math.min((now-last)/1000||0,.05);last=now;
+const nearby=findNearbyAction();
+actionButton.hidden=!nearby||panelIsOpen();
+if(nearby&&actionButton.textContent!==nearby.label)actionButton.textContent=nearby.label;
+saveTimer+=dt;const gameMinutes=dt*2,advanced=advanceWorldClock(clock,day,gameMinutes);clock=advanced.clockMinutes;day=advanced.calendarDay;advanceWorldNeeds(needs,gameMinutes);needsRefresh+=dt;if(needsRefresh>=1){needsRefresh=0;updateNeeds()}const f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dir=new THREE.Vector3(side,0,-f).applyAxisAngle(new THREE.Vector3(0,1,0),yaw).normalize();if((f||side)&&!panelIsOpen()){
+const oldX=player.position.x,oldZ=player.position.z;
+player.position.addScaledVector(dir,(keys.shift?8:5)*dt);
+if(!insideBuilding){
+ const blocked=(x,z)=>places.some(place=>place.id!=='park'&&Math.abs(x-place.x)<place.w/2+.4&&Math.abs(z-place.z)<place.d/2+.4);
+ if(blocked(player.position.x,oldZ))player.position.x=oldX;
+ if(blocked(player.position.x,player.position.z))player.position.z=oldZ;
+}if(player.userData.legs?.length){const swing=Math.sin(now*(keys.shift?.018:.012))*((keys.shift?1.0:.65));player.userData.legs.forEach((leg,index)=>{leg.rotation.x=(index===0?1:-1)*swing})}player.position.x=THREE.MathUtils.clamp(player.position.x,insideBuilding?-5:-47,insideBuilding?5:47);player.position.z=THREE.MathUtils.clamp(player.position.z,insideBuilding?-5:-47,insideBuilding?5:47);player.rotation.y=Math.atan2(dir.x,dir.z)}else if(player.userData.legs?.length){player.userData.legs.forEach(leg=>{leg.rotation.x*=.72})}npcs.forEach(n=>{const t=n.route[n.index],dx=t[0]-n.node.position.x,dz=t[1]-n.node.position.z,d=Math.hypot(dx,dz);if(d<.3)n.index=(n.index+1)%n.route.length;else{n.node.position.x+=dx/d*1.2*dt;n.node.position.z+=dz/d*1.2*dt}});const h=Math.floor(clock/60),m=Math.floor(clock%60);hud.querySelector('.clock').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+' · HARI '+day;const light=THREE.MathUtils.clamp(Math.sin(clock/1440*Math.PI*2-Math.PI/2)*.5+.5,.12,1);sun.intensity=.25+light*2;hemi.intensity=.55+light*1.5;scene.background.set(light<.28?'#46525f':light<.55?'#9a9d9a':'#c6d2d8');scene.fog.color.copy(scene.background);const target=new THREE.Vector3(player.position.x,1.1,player.position.z),dist=insideBuilding?8:12;camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*dist,target.y+Math.sin(pitch)*dist+3,target.z+Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(target);renderer.render(scene,camera);if(saveTimer>8){saveTimer=0;persist()}requestAnimationFrame(animate)}
 const resize=()=>{const w=container.clientWidth||innerWidth,h=container.clientHeight||innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)};window.addEventListener('resize',resize);requestAnimationFrame(animate);
-return {destroy(){alive=false;interiorPlaque?.remove();window.removeEventListener('resize',resize);window.removeEventListener('careerverse-world-activity-complete',syncActivity);window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);renderer.domElement.removeEventListener('pointerdown',down);renderer.dispose();hud.remove();style.remove()},getGameClock(){return {clockMinutes:clock,calendarDay:day,position:{x:player.position.x,z:player.position.z}}}};
+return {destroy(){alive=false;clearInterior();interiorPlaque?.remove();window.removeEventListener('resize',resize);window.removeEventListener('blur',clearKeys);actionButton.remove();touchPad.remove();window.removeEventListener('careerverse-world-activity-complete',syncActivity);window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku);renderer.domElement.removeEventListener('pointerdown',down);renderer.dispose();hud.remove();style.remove()},getGameClock(){return {clockMinutes:clock,calendarDay:day,position:worldPosition()}}};
 }

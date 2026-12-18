@@ -78,3 +78,50 @@
 .world3d-task-option:hover,.world3d-task-close:hover{background:#e2e8eb}
 .world3d-task-feedback{color:#526a7d}
 .world3d-button{background:linear-gradient(135deg,#526a7d,#b8755e);box-shadow:0 12px 32px #34485b33}
+
+.world3d-nearby-action,
+.world3d-touch-pad button {
+  border: 1px solid #fff;
+  border-radius: 12px;
+  background: #fff5d6;
+  color: #423052;
+  font: 700 14px system-ui, sans-serif;
+  min-height: 44px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.world3d-nearby-action {
+  position: absolute;
+  z-index: 7;
+  bottom: 108px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  box-shadow: 0 5px 18px #46315a33;
+}
+
+.world3d-touch-pad {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .world3d-view .cv5hud .help {
+    display: none;
+  }
+
+  .world3d-touch-pad {
+    position: absolute;
+    z-index: 7;
+    bottom: 12px;
+    left: 12px;
+    display: flex;
+    gap: 4px;
+    touch-action: none;
+  }
+
+  .world3d-touch-pad button {
+    min-width: 44px;
+    padding: 0;
+  }
+}

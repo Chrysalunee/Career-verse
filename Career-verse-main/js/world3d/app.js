@@ -1,4 +1,4 @@
-import { mountWorldScene, loadWorldCatalog, getCompanyScene } from './stage5.js?v=15';
+import { mountWorldScene, loadWorldCatalog, getCompanyScene } from './stage5.js?v=20261218-1';
 import { openCharacterCreator } from './character-creator.js?v=8';
 import { applyWorldTask, applyCoffeeBreak, applySupervisorConversation, applyDailyActivity } from './gameplay.js?v=3';
 
@@ -87,6 +87,7 @@ async function openWorld() {
     totalGameMinutes: save.world?.totalGameMinutes || save.world?.clockMinutes || 9 * 60,
     calendarDay: save.world?.calendarDay || save.day || 1,
     character: save.character || null,
+    isInteractionOpen: () => !stage.querySelector('#world3d-task-panel')?.hidden,
     onInteract: (target) => {
       if (target.id === 'work-desk') {
         const liveSave = readSave();
@@ -151,7 +152,8 @@ async function openWorld() {
     const panel = stage.querySelector('#world3d-task-panel');
     if (!panel) return;
     const menus = {
-      home: { title: 'Rumah · Aktivitas harian', items: [['sleep','Tidur 8 jam'],['shower','Mandi dan bersiap']] },
+      sleep: { title: 'Rumah · Tempat tidur', items: [['sleep','Tidur 8 jam']] },
+      shower: { title: 'Rumah · Kamar mandi', items: [['shower','Mandi dan bersiap']] },
       cafe: { title: 'Kafe Senja · Istirahat', items: [['meal','Makan · Rp25.000']] },
       market: { title: 'Pasar Harian · Belanja', items: [['groceries','Belanja kebutuhan · Rp75.000']] },
       school: { title: 'Sekolah · Pengembangan diri', items: [['study','Belajar 1 jam']] },
@@ -219,8 +221,11 @@ async function openWorld() {
     const panel = stage.querySelector('#world3d-task-panel');
     if (!panel) return;
     const current = readSave();
+    current.energy = current.needs?.energy ?? current.energy;
     applyCoffeeBreak(current);
+    if (current.needs) current.needs.energy = current.energy;
     persistWorldSave(current);
+    window.dispatchEvent(new CustomEvent('careerverse-world-activity-complete', { detail: current }));
     panel.replaceChildren();
     const title = document.createElement('h3'); title.textContent = 'Kopi siap!';
     const message = document.createElement('p'); message.textContent = 'Kamu menikmati secangkir kopi. Energi +12, stres -3.';
