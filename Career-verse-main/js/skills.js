@@ -11,7 +11,8 @@ export function xpRequired(level) { return SKILL_XP_BASE + Math.max(0, Number(le
 export function awardSkillXp(profile, skillId, amount) {
   const skills = Array.isArray(profile) ? profile.map(skill => ({ ...skill })) : [];
   const skill = skills.find(item => item.id === skillId);
-  if (!skill || skill.level >= SKILL_LEVEL_CAP) return { skills, gained: 0, levelsGained: 0 };
+  if (!skill) return { skills, gained: 0, levelsGained: 0 };
+  if (skill.level >= SKILL_LEVEL_CAP) { skill.xp = 0; return { skills, gained: 0, levelsGained: 0 }; }
   let gained = Math.max(0, Math.round(Number(amount) || 0));
   skill.xp += gained;
   let levelsGained = 0;
