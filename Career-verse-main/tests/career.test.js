@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { calculateCareerFit, recommendCareers, careerPath, canSwitchCareer, switchCareerState } from '../js/career.js';
+const programmer={id:'programmer',name:'Programmer',hardSkills:['JavaScript','Git'],softSkills:['Communication'],careerLadder:['Intern','Junior','Senior','Lead']};
+const marketer={id:'marketer',name:'Marketer',hardSkills:['SEO'],softSkills:['Communication'],careerLadder:['Intern','Specialist','Manager']};
+const profile=[{name:'JavaScript',level:2},{name:'Git',level:1},{name:'Communication',level:2}];
+test('career fit measures required skills at level two',()=>{const fit=calculateCareerFit(profile,programmer);assert.equal(fit.score,67);assert.equal(fit.matched.length,2);assert.equal(fit.missing[0].name,'Git');});
+test('recommendations rank professions by skill fit and exclude current profession',()=>{const list=recommendCareers(profile,[programmer,marketer],'marketer');assert.equal(list.length,1);assert.equal(list[0].profession.id,'programmer');assert.equal(list[0].fit.score,67);});
+test('career path preserves ordered profession ladder',()=>{assert.deepEqual(careerPath(programmer).map(x=>x.title),['Intern','Junior','Senior','Lead']);});
+test('career switching is blocked while a task is pending',()=>{assert.equal(canSwitchCareer({screen:'task',pendingTask:{title:'Task'}}),false);assert.equal(canSwitchCareer({screen:'work',pendingTask:null}),true);});
+test('career switch preserves money, reputation, and history while ending employment',()=>{const state={professionId:'marketer',companyId:'acme',companyName:'Acme',employed:true,money:5000000,reputation:65,history:[],day:4,level:'Specialist',pendingTask:null};const next=switchCareerState(state,programmer,[{name:'JavaScript',level:1}]);assert.equal(next.professionId,'programmer');assert.equal(next.employed,false);assert.equal(next.money,5000000);assert.equal(next.reputation,65);assert.equal(next.history.length,1);});
