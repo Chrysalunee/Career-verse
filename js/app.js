@@ -1,8 +1,11 @@
 import { render } from './ui.js';
+import { ensureSimulationState, createCharacter as saveCharacter, dailyActivity as doDailyActivity, talkToNpc as doTalkNpc, buyLifeItem as doBuyLifeItem } from './simulation.js';
+import { mountWorld3D } from './world3d/scene.js';
 import { clamp, createState, loadGame, saveGame, acceptanceChance, evaluateTask, salaryFor, canPromote, xpToNextLevel, formatMoney } from './engine.js';
 
 const app = document.querySelector('#app');
-let state = loadGame();
+let state = ensureSimulationState(loadGame());
+let disposeWorld = null;
 let professions = [];
 let companies = [];
 let screen = state.screen || 'home';
@@ -50,7 +53,21 @@ function start() {
     }
   });
 }
-function navigate(nextScreen) { screen = nextScreen; persist(); start(); }
+function navigate(nextScreen) { if(screen==='world'&&nextScreen!=='world'&&disposeWorld){disposeWorld();disposeWorld=null;} screen = nextScreen; persist(); start(); }
+function openCharacter(){navigate('character');}
+function createCharacter(data){saveCharacter(state,data);state.simMessage='Karakter berhasil dibuat. Selamat datang di Career-Verse!';navigate('home');}
+function dailyActivity(id){const result=doDailyActivity(state,id);state.simMessage=result.message;persist();start();}
+function talkNpc(id,choice){const result=doTalkNpc(state,id,choice);state.simMessage=result.message;persist();start();}
+function buyLifeItem(id){const result=doBuyLifeItem(state,id);state.simMessage=result.message;persist();start();}
+function openDaily(){navigate('daily');}
+function openSkills(){navigate('skills');}
+function trainSkill(mode){const cost=mode==='course'?100000:0;if(state.money<cost){state.simMessage='Saldo belum cukup untuk kursus.';return start();}state.money-=cost;state.xp=(state.xp||0)+(mode==='course'?55:25);while(state.xp>=100&&state.skill<10){state.xp-=100;state.skill=Number(Math.min(10,state.skill+.2).toFixed(1));}state.simMessage=mode==='course'?'Kursus selesai: +55 XP.':'Latihan selesai: +25 XP.';persist();start();}
+function openNpc(){navigate('npc');}
+function openLife(){navigate('life');}
+function openEconomy(){navigate('economy');}
+async function openWorld(){
+ navigate('world');
+ requestAnimationFrame(async()=>{const target=document.querySelector('#careerverse-world3d-view');if(!target)return;try{disposeWorld=await mountWorld3D(target,id=>{const names={workplace:'Kantor Bersama',learning:'Akademi',mall:'Creative Mall',home:'Rumah'};const msg=document.querySelector('#world-message');if(msg)msg.textContent='Kamu memilih '+names[id]+'. Area '+names[id]+' siap dijelajahi.';state.worldLocation=id;persist();if(id==='workplace'&&state.employed)navigate('work');else if(id==='learning')navigate('daily');else if(id==='home')navigate('life');else if(id==='mall')navigate('npc');});}catch(error){target.innerHTML='<p class="notice">3D tidak dapat dimuat: '+String(error.message||error)+' . Periksa koneksi internet lalu coba lagi.</p>';}});}
 function chooseProfession(id) {
   if (!professions.some(item => item.id === id)) return;
   state.professionId = id;
