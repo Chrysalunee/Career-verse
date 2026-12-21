@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createAssignment, createWorkProject, recordAssignment, interactWithDepartment, projectProgress } from '../js/workplace.js';
+const profession={id:'programmer',name:'Programmer',department:'Engineering'};
+test('creates a traceable assignment with department and project',()=>{const task=createAssignment({title:'Build feature'},profession,{tasksDone:2});assert.equal(task.id,'assignment-3');assert.equal(task.department,'Engineering');assert.equal(task.projectId,'onboarding-project');});
+test('creates a project with staged milestones',()=>{const project=createWorkProject(profession,{name:'Studio'});assert.equal(project.milestones.length,3);assert.equal(project.department,'Engineering');});
+test('records completed assignment and milestone feedback',()=>{const project=createWorkProject(profession,{});const result=recordAssignment(project,{id:'a1',title:'Plan',department:'Engineering'},{score:82,day:2});assert.equal(result.project.completedAssignments,1);assert.equal(result.log.status,'completed');assert.equal(result.project.milestones[0].status,'completed');});
+test('low quality delivery marks a milestone for review',()=>{const result=recordAssignment(createWorkProject(profession,{}),{title:'Task'},{score:40});assert.equal(result.project.milestones[0].status,'needs-review');});
+test('department interactions update relationships and provide feedback',()=>{const next=interactWithDepartment({relationship:30,internal:10},'Design','feedback');assert.equal(next.relationship,34);assert.equal(next.internal,12);assert.match(next.departmentMessage,/Design/);});
+test('project progress reflects completed milestones only',()=>{const project=createWorkProject(profession,{});project.milestones[0].status='completed';assert.deepEqual(projectProgress(project),{completed:1,total:3,percent:33});});

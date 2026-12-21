@@ -1,6 +1,7 @@
 import { render } from './ui.js';
 import { createSkillProfile, awardSkillXp, completeLearningActivity } from './skills.js';
 import { recommendCareers, switchCareerState, canSwitchCareer } from './career.js';
+import { createAssignment, createWorkProject, recordAssignment, interactWithDepartment } from './workplace.js';
 import { initGameMusic } from './game-music.js?v=20261218-1';
 import { clamp, createState, loadGame, saveGame, acceptanceChance, evaluateTask, salaryFor, canPromote, xpToNextLevel, formatMoney } from './engine.js';
 
@@ -74,7 +75,7 @@ function start() {
     screen, state, professions, companies, recommendations: recommendCareers(state.skills || [], professions, state.professionId),
     profession: getProfession(), company: getCompany(), task,
     callbacks: {
-      chooseProfession, chooseCompany, apply, answerInterview, acceptOffer, negotiate, learnSkill, openCareerDiscovery, switchCareer,
+      chooseProfession, chooseCompany, apply, answerInterview, acceptOffer, negotiate, learnSkill, openCareerDiscovery, switchCareer, departmentAction,
       backToJobs, backToHome, beginDay, answerTask, answerEvent, rest, study,
       showHistory, quit, promote, goBack
     }
@@ -136,6 +137,8 @@ function acceptOffer() {
   state.history ||= [];
   state.history.push({ company: c.name, role: state.level, day: 1, note: 'Mulai onboarding dan masa percobaan' });
   state.onboarding = `Hari pertama di ${c.name}! Kenali tim dan sepakati target awal bersama ${c.boss}.`;
+  state.activeProject = createWorkProject(p, c);
+  state.assignmentLog ||= [];
   navigate('work');
 }
 function negotiate() {
@@ -155,7 +158,7 @@ function beginDay() {
   const source = p.tasks[state.tasksDone % p.tasks.length] || {};
   // Normalisasi mencegah tugas kosong jika data lama tidak memiliki seluruh properti.
   task = {
-    ...source,
+    ...createAssignment(source, p, state),
     title: source.title || 'Tugas harian',
     difficulty: Number.isFinite(source.difficulty) ? source.difficulty : 1,
     prompt: source.prompt || 'Tinjau kebutuhan pekerjaan, tentukan prioritas, dan komunikasikan rencanamu kepada tim.',
@@ -183,6 +186,9 @@ function answerTask(index) {
   state.tasksDone += 1;
   state.day += 1;
   state.lastResult = { title: task.title, score: result.score, feedback: option.feedback || 'Tugas selesai. Tinjau hasil dan tentukan langkah berikutnya.', info: getProfession()?.realWorld || '' };
+  const recorded = recordAssignment(state.activeProject, task, { score: result.score, day: state.day - 1 });
+  state.activeProject = recorded.project;
+  state.assignmentLog = [...(state.assignmentLog || []), recorded.log].slice(-30);
   task = null;
   state.pendingTask = null;
   while (state.xp >= xpToNextLevel(Math.floor(state.skill))) {
@@ -251,6 +257,10 @@ function learnSkill(skillId, activity = 'practice') {
   state.skills = result.skills;
   state.studyMessage = result.levelsGained ? `${skill.name} naik ke level ${state.skills.find(item => item.id === skillId).level}!` : `${skill.name}: +${result.gained} XP melalui ${activity === 'course' ? 'kursus' : activity === 'project' ? 'proyek' : 'latihan'}.`;
   if (result.levelsGained && !state.achievements.includes('skill-up')) state.achievements.push('skill-up');
+  persist(); start();
+}
+function departmentAction(department, action) {
+  state = interactWithDepartment(state, department, action);
   persist(); start();
 }
 function showHistory() { navigate('history'); }
