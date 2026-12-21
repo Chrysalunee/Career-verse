@@ -1,4 +1,6 @@
 import { render } from './ui.js';
+import { createSkillProfile, awardSkillXp, completeLearningActivity } from './skills.js';
+import { recommendCareers, switchCareerState, canSwitchCareer } from './career.js';
 import { initGameMusic } from './game-music.js?v=20261218-1';
 import { clamp, createState, loadGame, saveGame, acceptanceChance, evaluateTask, salaryFor, canPromote, xpToNextLevel, formatMoney } from './engine.js';
 
@@ -48,6 +50,8 @@ async function loadData() {
     Promise.all(companyIds.map(id => readJson(`./data/companies/${id}.json`)))
   ]);
   if (!professions.some(item => item.id === state.professionId)) state.professionId = null;
+  const activeProfession = professions.find(item => item.id === state.professionId);
+  if (activeProfession && (!Array.isArray(state.skills) || !state.skills.length)) state.skills = createSkillProfile(activeProfession);
   if (!companies.some(item => item.id === state.companyId)) state.companyId = null;
   if (state.employed && (!state.professionId || !state.companyId)) state.employed = false;
   if (screen === 'task' && !task) screen = state.employed ? 'work' : 'home';
@@ -67,19 +71,28 @@ function start() {
   if (!professions.length) return;
   if (state.employed && screen === 'home') screen = 'work';
   render(app, {
-    screen, state, professions, companies,
+    screen, state, professions, companies, recommendations: recommendCareers(state.skills || [], professions, state.professionId),
     profession: getProfession(), company: getCompany(), task,
     callbacks: {
-      chooseProfession, chooseCompany, apply, answerInterview, acceptOffer, negotiate,
+      chooseProfession, chooseCompany, apply, answerInterview, acceptOffer, negotiate, learnSkill, openCareerDiscovery, switchCareer,
       backToJobs, backToHome, beginDay, answerTask, answerEvent, rest, study,
       showHistory, quit, promote, goBack
     }
   });
 }
 function navigate(nextScreen) { screen = nextScreen; persist(); start(); }
+function openCareerDiscovery() { navigate('career'); }
+function switchCareer(id) {
+  const profession = professions.find(item => item.id === id);
+  if (!profession || !canSwitchCareer({ ...state, screen, pendingTask: task })) return;
+  state = switchCareerState({ ...state, screen, pendingTask: task, companyName: getCompany()?.name }, profession, createSkillProfile(profession));
+  task = null;
+  navigate('jobs');
+}
 function chooseProfession(id) {
   if (!professions.some(item => item.id === id)) return;
   state.professionId = id;
+  state.skills = createSkillProfile(professions.find(item => item.id === id));
   state.companyId = null;
   navigate('jobs');
 }
@@ -117,6 +130,7 @@ function acceptOffer() {
   state.employed = true;
   state.salary = state.offeredSalary;
   state.level = p.careerLadder[0] || 'Junior';
+  if (!Array.isArray(state.skills) || !state.skills.length) state.skills = createSkillProfile(p);
   state.day = 1;
   state.tasksDone = 0;
   state.history ||= [];
@@ -161,6 +175,11 @@ function answerTask(index) {
   state.relationship = clamp(state.relationship + (result.score >= 75 ? 3 : 1), 0, 100);
   state.satisfaction = clamp(state.satisfaction + (result.score >= 70 ? 4 : -2), 0, 100);
   state.xp += result.xp;
+  const skillProfile = Array.isArray(state.skills) && state.skills.length ? state.skills : createSkillProfile(getProfession());
+  const hardSkill = skillProfile.find(item => item.category === 'hard');
+  const softSkill = skillProfile.find(item => item.category === 'soft' && /komunikasi|kolaborasi|manajemen|pemecahan|analisis/i.test(item.name)) || skillProfile.find(item => item.category === 'soft');
+  if (hardSkill) state.skills = awardSkillXp(skillProfile, hardSkill.id, Math.round(result.xp * 0.8)).skills;
+  if (softSkill) state.skills = awardSkillXp(state.skills, softSkill.id, Math.round(result.xp * (result.score >= 80 ? 0.6 : 0.35))).skills;
   state.tasksDone += 1;
   state.day += 1;
   state.lastResult = { title: task.title, score: result.score, feedback: option.feedback || 'Tugas selesai. Tinjau hasil dan tentukan langkah berikutnya.', info: getProfession()?.realWorld || '' };
@@ -219,6 +238,20 @@ function study() {
     state.studyMessage = 'Kursus selesai; skill naik 0,3.';
   }
   navigate('work');
+}
+function learnSkill(skillId, activity = 'practice') {
+  const p = getProfession();
+  if (!p || !Array.isArray(state.skills)) return;
+  const skill = state.skills.find(item => item.id === skillId);
+  if (!skill || skill.level >= 10) return;
+  const cost = activity === 'course' ? 250000 : 0;
+  if (state.money < cost) { state.studyMessage = 'Saldo belum cukup untuk mengikuti kursus Rp250.000.'; persist(); start(); return; }
+  state.money -= cost;
+  const result = completeLearningActivity(state.skills, skillId, activity);
+  state.skills = result.skills;
+  state.studyMessage = result.levelsGained ? `${skill.name} naik ke level ${state.skills.find(item => item.id === skillId).level}!` : `${skill.name}: +${result.gained} XP melalui ${activity === 'course' ? 'kursus' : activity === 'project' ? 'proyek' : 'latihan'}.`;
+  if (result.levelsGained && !state.achievements.includes('skill-up')) state.achievements.push('skill-up');
+  persist(); start();
 }
 function showHistory() { navigate('history'); }
 function quit() {

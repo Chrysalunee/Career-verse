@@ -1,6 +1,6 @@
 // Logika murni game: status, keseimbangan, skor, dan progres karier.
 const SAVE_KEY = 'career-verse-save';
-export function createState(){return {screen:'home',workdayMode:'full',professionId:null,companyId:null,employed:false,day:1,energy:90,stress:12,reputation:10,internal:12,money:1200000,skill:1,satisfaction:55,tasksDone:0,xp:0,relationship:30,salary:0,level:'Intern',history:[],achievements:[],event:null,lastResult:null};}
+export function createState(){return {skills:[],screen:'home',workdayMode:'full',professionId:null,companyId:null,employed:false,day:1,energy:90,stress:12,reputation:10,internal:12,money:1200000,skill:1,satisfaction:55,tasksDone:0,xp:0,relationship:30,salary:0,level:'Intern',history:[],achievements:[],event:null,lastResult:null};}
 export function clamp(value,min,max){return Math.max(min,Math.min(max,Number(value)||0));}
 export function loadGame(){try{return {...createState(),...JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')};}catch{return createState();}}
 export function saveGame(state){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));return true;}catch{return false;}}
