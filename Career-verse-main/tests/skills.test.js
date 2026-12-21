@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createSkillProfile, awardSkillXp, completeLearningActivity, skillProgress, skillReadiness } from '../js/skills.js';
+const profession={hardSkills:['JavaScript','Testing'],softSkills:['Communication','Teamwork']};
+test('creates separate hard and soft skill tracks',()=>{const profile=createSkillProfile(profession);assert.equal(profile.length,4);assert.equal(profile[0].category,'hard');assert.equal(profile[2].category,'soft');assert.equal(profile[0].level,1);});
+test('practice awards XP and levels up at the defined threshold',()=>{const profile=createSkillProfile(profession);const result=awardSkillXp(profile,'hard-1',100);assert.equal(result.levelsGained,1);assert.equal(result.skills[0].level,2);assert.equal(result.skills[0].xp,0);});
+test('learning activities have differentiated XP rewards',()=>{const profile=createSkillProfile(profession);assert.equal(completeLearningActivity(profile,'hard-1','practice').gained,25);assert.equal(completeLearningActivity(profile,'hard-1','project').gained,45);assert.equal(completeLearningActivity(profile,'hard-1','course').gained,55);});
+test('skill level is capped at ten',()=>{const profile=createSkillProfile(profession);profile[0].level=10;profile[0].xp=20;const result=awardSkillXp(profile,'hard-1',500);assert.equal(result.skills[0].level,10);assert.equal(result.skills[0].xp,0);assert.equal(result.gained,0);});
+test('progress and career readiness are measurable',()=>{const profile=createSkillProfile(profession);profile[0].level=2;profile[1].level=1;assert.equal(skillProgress(profile[0]).level,2);assert.equal(skillReadiness(profile,[{name:'JavaScript',level:2},{name:'Testing',level:2}]),75);});
+test('unknown skill IDs do not mutate the profile',()=>{const profile=createSkillProfile(profession);const result=awardSkillXp(profile,'missing',100);assert.equal(result.gained,0);assert.equal(result.skills[0].level,1);});
