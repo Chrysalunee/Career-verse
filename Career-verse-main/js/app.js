@@ -1,5 +1,6 @@
 import { render } from './ui.js';
 import { createSkillProfile, awardSkillXp, completeLearningActivity } from './skills.js';
+import { recommendCareers, switchCareerState, canSwitchCareer } from './career.js';
 import { initGameMusic } from './game-music.js?v=20261218-1';
 import { clamp, createState, loadGame, saveGame, acceptanceChance, evaluateTask, salaryFor, canPromote, xpToNextLevel, formatMoney } from './engine.js';
 
@@ -70,16 +71,24 @@ function start() {
   if (!professions.length) return;
   if (state.employed && screen === 'home') screen = 'work';
   render(app, {
-    screen, state, professions, companies,
+    screen, state, professions, companies, recommendations: recommendCareers(state.skills || [], professions, state.professionId),
     profession: getProfession(), company: getCompany(), task,
     callbacks: {
-      chooseProfession, chooseCompany, apply, answerInterview, acceptOffer, negotiate, learnSkill,
+      chooseProfession, chooseCompany, apply, answerInterview, acceptOffer, negotiate, learnSkill, openCareerDiscovery, switchCareer,
       backToJobs, backToHome, beginDay, answerTask, answerEvent, rest, study,
       showHistory, quit, promote, goBack
     }
   });
 }
 function navigate(nextScreen) { screen = nextScreen; persist(); start(); }
+function openCareerDiscovery() { navigate('career'); }
+function switchCareer(id) {
+  const profession = professions.find(item => item.id === id);
+  if (!profession || !canSwitchCareer({ ...state, screen, pendingTask: task })) return;
+  state = switchCareerState({ ...state, screen, pendingTask: task, companyName: getCompany()?.name }, profession, createSkillProfile(profession));
+  task = null;
+  navigate('jobs');
+}
 function chooseProfession(id) {
   if (!professions.some(item => item.id === id)) return;
   state.professionId = id;
