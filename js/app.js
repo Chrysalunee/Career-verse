@@ -60,6 +60,8 @@ function dailyActivity(id){const result=doDailyActivity(state,id);state.simMessa
 function talkNpc(id,choice){const result=doTalkNpc(state,id,choice);state.simMessage=result.message;persist();start();}
 function buyLifeItem(id){const result=doBuyLifeItem(state,id);state.simMessage=result.message;persist();start();}
 function openDaily(){navigate('daily');}
+function openSkills(){navigate('skills');}
+function trainSkill(mode){const cost=mode==='course'?100000:0;if(state.money<cost){state.simMessage='Saldo belum cukup untuk kursus.';return start();}state.money-=cost;state.xp=(state.xp||0)+(mode==='course'?55:25);while(state.xp>=100&&state.skill<10){state.xp-=100;state.skill=Number(Math.min(10,state.skill+.2).toFixed(1));}state.simMessage=mode==='course'?'Kursus selesai: +55 XP.':'Latihan selesai: +25 XP.';persist();start();}
 function openNpc(){navigate('npc');}
 function openLife(){navigate('life');}
 function openEconomy(){navigate('economy');}
