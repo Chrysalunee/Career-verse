@@ -1,6 +1,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 import { applyWorldNpcConversation, advanceWorldNeeds, advanceWorldClock } from './gameplay.js';
 import { getCompanyScene as resolveCompanyScene } from './workplaces.js';
+import { getWorldRenderProfile } from './performance.js';
 const KEY='career-verse-save';
 const places=[
 {id:'home',name:'Rumah',x:-13,z:12,w:9,d:8,h:6,c:'#f2c7a5',desc:'Istirahat dan mandi: energi +25, kebersihan +35.'},
@@ -42,9 +43,10 @@ export function getCompanyScene(company, metadata = {}, templates = []) {
 }
 export async function mountWorldScene(container, options = {}){
 if(!container)throw Error('Area dunia 3D tidak ditemukan.');
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2.25));renderer.setSize(container.clientWidth||innerWidth,container.clientHeight||innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;container.replaceChildren(renderer.domElement);
+const renderProfile=getWorldRenderProfile({devicePixelRatio:window.devicePixelRatio||1,hardwareConcurrency:navigator.hardwareConcurrency,deviceMemory:navigator.deviceMemory});
+const renderer=new THREE.WebGLRenderer({antialias:renderProfile.antialias,powerPreference:'high-performance'});renderer.setPixelRatio(renderProfile.pixelRatio);renderer.setSize(container.clientWidth||innerWidth,container.clientHeight||innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;container.replaceChildren(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#c6d2d8');scene.fog=new THREE.Fog('#c6d2d8',92,190);const camera=new THREE.PerspectiveCamera(58,(container.clientWidth||innerWidth)/(container.clientHeight||innerHeight),.1,220);
-const hemi=new THREE.HemisphereLight('#ffffff','#d9c9e8',2.6);scene.add(hemi);const sun=new THREE.DirectionalLight('#fff3dc',3.0);sun.position.set(-35,55,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const hemi=new THREE.HemisphereLight('#ffffff','#d9c9e8',2.6);scene.add(hemi);const sun=new THREE.DirectionalLight('#fff3dc',3.0);sun.position.set(-35,55,25);sun.castShadow=true;sun.shadow.mapSize.set(renderProfile.shadowMapSize,renderProfile.shadowMapSize);scene.add(sun);
 const material=(c,roughness=.78,metalness=0)=>new THREE.MeshStandardMaterial({color:c,roughness,metalness});
 const cityRoot=new THREE.Group();cityRoot.name='Career-Verse City';scene.add(cityRoot);
 function box(parent,x,y,z,w,h,d,c){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
