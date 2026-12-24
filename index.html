@@ -1,6 +1,18 @@
 <!doctype html>
 <html lang="id">
 <head>
+  <!-- GitHub Pages entry: route visitors to the integrated 3D-ready app.
+       Add ?legacy=1 to open the previous root 2D build if needed. -->
+  <script>
+    (() => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('legacy') === '1') return;
+      const target = new URL('./Career-verse-main/', window.location.href);
+      target.search = window.location.search;
+      target.hash = window.location.hash;
+      window.location.replace(target.href);
+    })();
+  </script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f0e8">
