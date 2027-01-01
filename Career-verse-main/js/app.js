@@ -76,7 +76,7 @@ function start() {
   if (state.employed && screen === 'home') screen = 'work';
   render(app, {
     screen, state, professions, companies, recommendations: recommendCareers(state.skills || [], professions, state.professionId),
-    profession: getProfession(), company: getCompany(), task,
+    profession: getProfession(), company: getCompany(), task, office: officeProfile(getProfession()?.id),
     callbacks: {
       chooseProfession, chooseCompany, apply, answerInterview, acceptOffer, negotiate, learnSkill, openCareerDiscovery, switchCareer, departmentAction,
       backToJobs, backToHome, beginDay, answerTask, answerEvent, rest, study,
