@@ -170,7 +170,7 @@ function negotiate() {
 }
 function beginDay() {
   const p = getProfession();
-  if (!p?.tasks?.length || !state.employed) return;
+  if (!p || !state.employed) return;
   const office = officeProfile(p.id);
   const source = createOfficeTask(p.id, state.tasksDone);
   task = {
