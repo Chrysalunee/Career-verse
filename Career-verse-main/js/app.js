@@ -1,6 +1,7 @@
 import { render } from './ui.js';
 import { ensureSimulationState, createCharacter as saveCharacter, dailyActivity as doDailyActivity, talkToNpc as doTalkNpc, buyLifeItem as doBuyLifeItem } from './simulation.js';
 import { mountWorld3D } from './world3d/scene.js';
+import { officeProfile, createOfficeTask, officeEvent, evaluateOfficeEvent } from './office.js';
 import { createSkillProfile, awardSkillXp, completeLearningActivity } from './skills.js';
 import { recommendCareers, switchCareerState, canSwitchCareer } from './career.js';
 import { createAssignment, createWorkProject, recordAssignment, interactWithDepartment } from './workplace.js';
@@ -24,7 +25,7 @@ let screen = state.screen || 'home';
 // Simpan tugas aktif dalam save supaya refresh tidak menghasilkan layar tugas kosong.
 let task = state.pendingTask || null;
 
-const professionIds = ['digital-marketer', 'programmer', 'guru', 'perawat', 'chef', 'data-analyst', 'uiux-designer', 'content-creator'];
+const professionIds = ['digital-marketer', 'programmer', 'guru', 'perawat', 'chef', 'data-analyst', 'uiux-designer', 'content-creator', 'admin-staff', 'accounting-staff'];
 const companyIds = ['kopi-kilat', 'nusa-global', 'kreasi-bersama', 'kodeku-labs', 'sma-nusa-bangsa', 'rs-harapan-sehat', 'klinik-sehat-bersama', 'restoran-rasa-nusantara', 'bistro-senja', 'piksel-nusantara', 'garda-nusantara'];
 
 async function readJson(path) {
@@ -75,11 +76,11 @@ function start() {
   if (state.employed && screen === 'home') screen = 'work';
   render(app, {
     screen, state, professions, companies, recommendations: recommendCareers(state.skills || [], professions, state.professionId),
-    profession: getProfession(), company: getCompany(), task,
+    profession: getProfession(), company: getCompany(), task, office: officeProfile(getProfession()?.id),
     callbacks: {
       chooseProfession, chooseCompany, apply, answerInterview, acceptOffer, negotiate, learnSkill, openCareerDiscovery, switchCareer, departmentAction,
       backToJobs, backToHome, beginDay, answerTask, answerEvent, rest, study,
-      showHistory, quit, promote, goBack, createCharacter, dailyActivity, talkNpc, buyLifeItem, trainSkill, openWorld, openCharacter, openDaily, openNpc, openLife, openEconomy, openSkills
+      showHistory, quit, promote, goBack, answerOfficeEvent, createCharacter, dailyActivity, talkNpc, buyLifeItem, trainSkill, openWorld, openCharacter, openDaily, openNpc, openLife, openEconomy, openSkills
     }
   });
 }
@@ -169,15 +170,19 @@ function negotiate() {
 }
 function beginDay() {
   const p = getProfession();
-  if (!p?.tasks?.length || !state.employed) return;
-  const source = p.tasks[state.tasksDone % p.tasks.length] || {};
-  // Normalisasi mencegah tugas kosong jika data lama tidak memiliki seluruh properti.
+  if (!p || !state.employed) return;
+  const office = officeProfile(p.id);
+  const source = createOfficeTask(p.id, state.tasksDone);
   task = {
-    ...createAssignment(source, p, state),
+    ...createAssignment(source, { ...p, department: office.department }, state),
     title: source.title || 'Tugas harian',
-    difficulty: Number.isFinite(source.difficulty) ? source.difficulty : 1,
+    difficulty: Number.isFinite(source.difficulty) ? source.difficulty : 2,
     prompt: source.prompt || 'Tinjau kebutuhan pekerjaan, tentukan prioritas, dan komunikasikan rencanamu kepada tim.',
-    options: Array.isArray(source.options) ? source.options : []
+    options: Array.isArray(source.options) ? source.options : [],
+    deliverable: source.deliverable || 'Hasil kerja dan catatan tindak lanjut',
+    deadline: source.deadline || '1 hari kerja',
+    tools: source.tools || office.tools,
+    skillsRequired: source.skills || []
   };
   state.pendingTask = task;
   navigate('task');
@@ -222,11 +227,22 @@ function answerTask(index) {
       : 'Review mingguan: pilih satu area untuk ditingkatkan dan minta masukan spesifik.';
   }
   const p = getProfession();
-  state.event = state.tasksDone % 3 === 0 && p?.events?.length
-    ? p.events[Math.floor(Math.random() * p.events.length)] : null;
+  state.officeEvent = state.tasksDone % 3 === 0 ? officeEvent(p?.id, Math.floor(state.tasksDone / 3) - 1) : null;
+  state.event = state.officeEvent?.brief || (state.tasksDone % 3 === 0 && p?.events?.length ? p.events[state.tasksDone % p.events.length] : null);
   state.promotion = canPromote(state, p) ? p.careerLadder[p.careerLadder.indexOf(state.level) + 1] : null;
   if (!state.achievements.includes('first-task')) state.achievements.push('first-task');
   navigate('result');
+}
+function answerOfficeEvent(choice) {
+  if (!state.officeEvent) return;
+  const result = evaluateOfficeEvent(state.officeEvent, Number(choice));
+  state.reputation = clamp(state.reputation + result.reputation, 0, 100);
+  state.stress = clamp(state.stress + result.stress, 0, 100);
+  state.relationship = clamp(state.relationship + (Number(choice)===state.officeEvent.best?3:-1), 0, 100);
+  state.eventOutcome = result.feedback;
+  state.officeEvent = null;
+  state.event = null;
+  persist(); start();
 }
 function answerEvent(choice) {
   if (!state.event) return;
