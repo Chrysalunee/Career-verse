@@ -1,0 +1,63 @@
+{
+  "id": "accounting-staff",
+  "name": "Accounting Staff",
+  "icon": "🧾",
+  "salaryRange": [
+    5000000,
+    13000000
+  ],
+  "summary": "Memeriksa transaksi, mencatat jurnal, memverifikasi invoice, melakukan rekonsiliasi, dan menyiapkan laporan.",
+  "hardSkills": [
+    "Basic Accounting",
+    "Journal Entries",
+    "Accounts Payable",
+    "Bank Reconciliation",
+    "Spreadsheet"
+  ],
+  "softSkills": [
+    "Integritas",
+    "Ketelitian",
+    "Analytical thinking",
+    "Komunikasi",
+    "Manajemen prioritas"
+  ],
+  "careerLadder": [
+    "Accounting Intern",
+    "Accounting Staff",
+    "Senior Accountant",
+    "Accounting Supervisor",
+    "Finance & Accounting Manager"
+  ],
+  "tools": [
+    "Spreadsheet",
+    "Software akuntansi",
+    "Chart of accounts",
+    "Invoice register",
+    "Bank statement"
+  ],
+  "terms": [
+    "Debit",
+    "Kredit",
+    "General ledger",
+    "Reconciliation",
+    "Accounts payable"
+  ],
+  "kpis": [
+    "Akurasi pencatatan",
+    "Ketepatan closing",
+    "Selisih rekonsiliasi",
+    "Kelengkapan bukti",
+    "Umur invoice"
+  ],
+  "tasks": [],
+  "events": [
+    "Invoice jatuh tempo belum lengkap approval dan bukti penerimaan.",
+    "Ada selisih saldo bank saat closing bulanan.",
+    "Manajer meminta rekap biaya departemen untuk evaluasi anggaran."
+  ],
+  "ethicalDilemmas": [
+    "Atasan meminta mengubah tanggal transaksi agar target periode terlihat tercapai; tolak dan eskalasi sesuai prosedur.",
+    "Kamu menemukan bukti pembayaran ganda; amankan dokumen dan laporkan untuk investigasi."
+  ],
+  "realWorld": "Accounting mencatat dan memverifikasi transaksi berdasarkan bukti, kebijakan akun, periode, otorisasi, dan kontrol internal."
+}
