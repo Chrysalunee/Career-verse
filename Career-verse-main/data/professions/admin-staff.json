@@ -1,0 +1,63 @@
+{
+  "id": "admin-staff",
+  "name": "Administration Staff",
+  "icon": "🗂️",
+  "salaryRange": [
+    4500000,
+    11000000
+  ],
+  "summary": "Mengelola administrasi kantor, dokumen, agenda, rapat, arsip, dan koordinasi operasional.",
+  "hardSkills": [
+    "Microsoft Office",
+    "Document Control",
+    "Data Entry",
+    "Business Correspondence",
+    "Meeting Administration"
+  ],
+  "softSkills": [
+    "Ketelitian",
+    "Komunikasi profesional",
+    "Manajemen waktu",
+    "Koordinasi",
+    "Problem solving"
+  ],
+  "careerLadder": [
+    "Admin Intern",
+    "Admin Staff",
+    "Senior Administrator",
+    "Office Coordinator",
+    "Administration Manager"
+  ],
+  "tools": [
+    "Email & kalender",
+    "Spreadsheet",
+    "Word processor",
+    "Template surat",
+    "Arsip digital"
+  ],
+  "terms": [
+    "SOP",
+    "Agenda",
+    "Notulen",
+    "Document control",
+    "Filing"
+  ],
+  "kpis": [
+    "Akurasi dokumen",
+    "Ketepatan jadwal",
+    "Waktu respons",
+    "Kelengkapan arsip",
+    "Follow-up completion"
+  ],
+  "tasks": [],
+  "events": [
+    "Rapat direksi mendadak; agenda dan jadwal peserta perlu diselaraskan.",
+    "Audit internal meminta dokumen dan register surat.",
+    "Pimpinan meminta laporan tindak lanjut rapat sebelum akhir hari."
+  ],
+  "ethicalDilemmas": [
+    "Dokumen rahasia salah terkirim; segera laporkan, batasi akses, dan ikuti prosedur insiden.",
+    "Ada permintaan mengubah tanggal surat; jangan memalsukan tanggal dan eskalasi sesuai SOP."
+  ],
+  "realWorld": "Administrasi kantor memastikan informasi, dokumen, agenda, dan koordinasi berjalan akurat serta dapat ditelusuri."
+}
